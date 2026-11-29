@@ -291,6 +291,9 @@ const DEFAULTS = {
   productosManuales: [], // productos locales agregados manualmente
   tiendas: [],
   iaOptimizado: {}, // Registro de productos ya procesados por la IA           // 🏪 Tiendas de sellers
+  iaUltimaEjecucion: null,
+  sellerStrikes: {},
+  iaModerado: {},
   orders: [],            // 🛒 Órdenes
   subscriptions: [],     // 📬 Suscripciones
   importConfig: {},      // 🔧 Configuración de importación
@@ -1336,6 +1339,10 @@ async function guardarEnNube() {
       // 🆕 Campos que se cargaban pero NUNCA se guardaban (bug de persistencia)
       visits: state.visits || { total: 0, history: [], byDay: {}, byProduct: {} },
       referrals: state.referrals || {},
+      iaOptimizado: state.iaOptimizado || {},
+      iaModerado: state.iaModerado || {},
+      iaUltimaEjecucion: state.iaUltimaEjecucion || null,
+      sellerStrikes: state.sellerStrikes || {},
       campanas_referidos: state.campanas_referidos || {},
       sellerSubscriptions: state.sellerSubscriptions || {},
       notifications: (state.notifications || []).slice(-500),  // cap 500 (LRU)
@@ -1355,6 +1362,10 @@ async function guardarEnNube() {
       },
       // ═══ FIX: persistir campos críticos que antes se perdían ═══
       referrals: state.referrals || {},
+      iaOptimizado: state.iaOptimizado || {},
+      iaModerado: state.iaModerado || {},
+      iaUltimaEjecucion: state.iaUltimaEjecucion || null,
+      sellerStrikes: state.sellerStrikes || {},
       campanas_referidos: state.campanas_referidos || {},
 
       sellerSubscriptions: (state.sellerSubscriptions || []).slice(-500),
@@ -1380,6 +1391,10 @@ async function guardarEnNube() {
         tiendas: state.tiendas || [],
         visits: state.visits || {},
         referrals: state.referrals || {},
+        iaOptimizado: state.iaOptimizado || {},
+        iaModerado: state.iaModerado || {},
+        iaUltimaEjecucion: state.iaUltimaEjecucion || null,
+        sellerStrikes: state.sellerStrikes || {},
         campanas_referidos: state.campanas_referidos || {},
         sellerSubscriptions: state.sellerSubscriptions || {},
         notifications: (state.notifications || []).slice(-500),

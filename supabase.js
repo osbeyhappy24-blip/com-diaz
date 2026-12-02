@@ -189,8 +189,8 @@ export async function storageGet(path) {
   if (!SUPABASE_URL || !SUPABASE_KEY) return null;
   for (let i = 1; i <= 4; i++) {
     try {
-      const res = await fetch(SUPABASE_URL + '/storage/v1/object/' + STORAGE_BUCKET + '/' + path, {
-        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY },
+      const res = await fetch(SUPABASE_URL + '/storage/v1/object/' + STORAGE_BUCKET + '/' + path + '?t=' + Date.now(), {
+        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Cache-Control': 'no-cache' },
         signal: AbortSignal.timeout(20000)
       });
       if (res.status === 404) return null;
@@ -225,7 +225,8 @@ export async function storagePut(path, data) {
         'apikey': SUPABASE_KEY,
         'Authorization': 'Bearer ' + SUPABASE_KEY,
         'Content-Type': 'application/json',
-        'x-upsert': 'true'
+        'x-upsert': 'true',
+        'cache-control': 'max-age=0'
       },
       body: body,
       signal: AbortSignal.timeout(30000)

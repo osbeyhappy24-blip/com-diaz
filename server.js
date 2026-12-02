@@ -540,6 +540,19 @@ const save = () => {
   return _saveQueue;
 };
 
+// ═══ Guardar el estado al apagar (Render envía SIGTERM al reiniciar) ═══
+let _apagando = false;
+async function _apagarYGuardar(sig) {
+  if (_apagando) return;
+  _apagando = true;
+  console.log('[SHUTDOWN] ' + sig + ': guardando estado...');
+  try { await Promise.race([save(), new Promise(r => setTimeout(r, 20000))]); } catch (e) { console.error('[SHUTDOWN] ' + e.message); }
+  console.log('[SHUTDOWN] listo');
+  process.exit(0);
+}
+process.on('SIGTERM', () => _apagarYGuardar('SIGTERM'));
+process.on('SIGINT', () => _apagarYGuardar('SIGINT'));
+
 const adapters = {
   async searchFrom(sourceId, query, sourceState) {
     const src = SOURCES[sourceId];
@@ -1368,7 +1381,7 @@ async function guardarEnNube() {
       sellerStrikes: state.sellerStrikes || {},
       campanas_referidos: state.campanas_referidos || {},
 
-      sellerSubscriptions: (state.sellerSubscriptions || []).slice(-500),
+      sellerSubscriptions: Array.isArray(state.sellerSubscriptions) ? state.sellerSubscriptions.slice(-500) : (state.sellerSubscriptions || {}),
       notifications: (state.notifications || []).slice(-500),
       aiUsageCounters: state.aiUsageCounters || null,
       shopStats: state.shopStats || null,

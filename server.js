@@ -8876,6 +8876,21 @@ app.get('/api/public/referidos/:slug', async (req, reply) => {
   return { ok: true, activa: campana.activa, tienda_id: tienda.id, mensaje: campana.mensaje, imagen: campana.imagen, nombre: tienda.nombre };
 });
 
+app.post('/api/seller/referidos/eliminar', async (req, reply) => {
+  const payload = requireSeller(req);
+  if (!payload) return reply.code(401).send({ ok: false, error: 'No autorizado' });
+  const tienda = (state.tiendas || []).find(t => t.seller_id === payload.sellerId);
+  if (!tienda) return reply.code(404).send({ ok: false, error: 'Tienda no encontrada' });
+  const id = String((req.body || {}).id || '');
+  const campana = (state.campanas_referidos || {})[tienda.id];
+  if (!campana || !Array.isArray(campana.usuarios)) return reply.code(404).send({ ok: false, error: 'Sin campaña' });
+  const antes = campana.usuarios.length;
+  campana.usuarios = campana.usuarios.filter(u => u.id !== id);
+  if (campana.usuarios.length === antes) return reply.code(404).send({ ok: false, error: 'Referido no encontrado' });
+  await save();
+  return { ok: true };
+});
+
 app.post('/api/public/referidos/join', async (req, reply) => {
   const { slug, nombre, telefono } = req.body || {};
   if (!slug || !nombre || !telefono) return reply.code(400).send({ ok: false, error: 'Faltan datos' });
@@ -8889,7 +8904,10 @@ app.post('/api/public/referidos/join', async (req, reply) => {
   const _ex = state.campanas_referidos[tienda.id].usuarios.find(u => String(u.telefono).replace(/\D/g, '') === _tel);
   if (_ex) return { ok: true, ref_id: _ex.id, existente: true };
   const refId = 'REF-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-  state.campanas_referidos[tienda.id].usuarios.push({ id: refId, nombre, telefono, visitas: 0 });
+  const _nom = String(nombre).replace(/[<>"'`&]/g, '').trim().slice(0, 60) || 'Sin nombre';
+  const _telLimpio = String(telefono).replace(/[^0-9+]/g, '').slice(0, 20);
+  if (_telLimpio.length < 6) return reply.code(400).send({ ok: false, error: 'Teléfono inválido' });
+  state.campanas_referidos[tienda.id].usuarios.push({ id: refId, nombre: _nom, telefono: _telLimpio, visitas: 0 });
   await save();
   return { ok: true, ref_id: refId };
 });

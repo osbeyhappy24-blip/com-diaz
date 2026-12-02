@@ -3279,6 +3279,31 @@ app.get('/api/home', async () => {
 // ═══════════════════════════════════════════════════════
 
 // POST: crear producto
+// IA en segundo plano para productos de carga inteligente (cola, uno cada 2.5s)
+let _colaIAProductos = Promise.resolve();
+function mejorarProductoNuevoIA(prod) {
+  _colaIAProductos = _colaIAProductos.then(async () => {
+    try {
+      const img = (prod.imagenes && prod.imagenes[0]) || null;
+      if (!img) return;
+      const opt = await optimizarProductoConIA(prod.titulo, prod.descripcion, img);
+      if (!opt) { console.log('[IA-NUEVO] Sin resultado para', prod.id); return; }
+      const updates = {};
+      if (opt.titulo) updates.titulo = String(opt.titulo).slice(0, 200);
+      if (opt.descripcion) updates.descripcion = String(opt.descripcion).slice(0, 2000);
+      if (opt.categoria) updates.categoria = String(opt.categoria).slice(0, 80);
+      if (!Object.keys(updates).length) return;
+      await dbUpdate('seller_products', prod.id, updates);
+      if (!state.iaOptimizado) state.iaOptimizado = {};
+      state.iaOptimizado[prod.id] = Date.now();
+      await save();
+      _invalidarLocalCache();
+      console.log('[IA-NUEVO] Mejorado', prod.id);
+    } catch (e) { console.log('[IA-NUEVO] Error:', e.message); }
+    await new Promise(r => setTimeout(r, 2500));
+  });
+}
+
 app.post('/api/seller/products', async (req, reply) => {
   // ═══ RATE LIMIT: 10 POST/min por seller+IP ═══
   try {
@@ -3344,6 +3369,8 @@ app.post('/api/seller/products', async (req, reply) => {
       publicado: true,
     });
     
+    const _nuevoProd = Array.isArray(nuevo) ? nuevo[0] : nuevo;
+    if (body.auto_ia === true && _nuevoProd && _nuevoProd.id) mejorarProductoNuevoIA(_nuevoProd);
     return { ok: true, product: nuevo };
   } catch(e) {
     app.log.error('[SELLER-PRODUCT-CREATE] ' + e.message);

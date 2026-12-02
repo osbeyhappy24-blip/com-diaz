@@ -8885,6 +8885,9 @@ app.post('/api/public/referidos/join', async (req, reply) => {
   if (!state.campanas_referidos) state.campanas_referidos = {};
   if (!state.campanas_referidos[tienda.id]) state.campanas_referidos[tienda.id] = { activa: false, usuarios: [] };
   
+  const _tel = String(telefono).replace(/\D/g, '');
+  const _ex = state.campanas_referidos[tienda.id].usuarios.find(u => String(u.telefono).replace(/\D/g, '') === _tel);
+  if (_ex) return { ok: true, ref_id: _ex.id, existente: true };
   const refId = 'REF-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
   state.campanas_referidos[tienda.id].usuarios.push({ id: refId, nombre, telefono, visitas: 0 });
   await save();

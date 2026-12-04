@@ -4225,6 +4225,18 @@ app.post('/api/admin/sellers/:id/renew', async (req, reply) => {
     };
 
     const updated = await dbUpdate('sellers', req.params.id, updates);
+    // ═══ REACTIVAR TIENDA Y PRODUCTOS ═══
+    const tiendaRenovada = (state.tiendas || []).find(t => t.seller_id === req.params.id);
+    if (tiendaRenovada) {
+        tiendaRenovada.activa = true;
+        delete tiendaRenovada.pausada_por_vencimiento;
+    }
+    (state.seller_products || []).forEach(p => {
+        if (p.seller_id === req.params.id) p.publicado = true;
+    });
+    await save(); // Guardar reactivación en Supabase
+    // ══════════════════════════════════════
+    
     if (!updated) { reply.code(500); return { ok: false, error: 'No se pudo actualizar' }; }
 
     // Notificación
@@ -4233,7 +4245,7 @@ app.post('/api/admin/sellers/:id/renew', async (req, reply) => {
       user_id: req.params.id,
       tipo: 'plan_renovado',
       titulo: '✅ Plan renovado',
-      mensaje: 'Tu plan ' + plan.nombre + ' está activo hasta ' + nuevaFecha.toLocaleDateString('es') + '. ¡Gracias por confiar en ProfitToLife!',
+      mensaje: 'Tu plan ' + plan.nombre + ' está activo hasta ' + nuevaFecha.toLocaleDateString('es') + '. Tu tienda y productos han sido reactivados. ¡Gracias por confiar en ProfitToLife!',
       accion_url: 'seller-panel.html'
     });
 

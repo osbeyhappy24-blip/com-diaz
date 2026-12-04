@@ -2591,6 +2591,25 @@ function schedulePlanExpiry() {
         const expira = new Date(seller.plan_expira_at);
         const msDiff = expira - ahora;
         const diasRestantes = Math.ceil(msDiff / (24 * 3600 * 1000));
+      // ═══ PAUSA AUTOMÁTICA POR VENCIMIENTO ═══
+      if (diasRestantes <= 0 && seller.estado !== 'suspendido') {
+        const tiendaV = (state.tiendas || []).find(t => t.seller_id === seller.id);
+        if (tiendaV && tiendaV.activa) {
+          tiendaV.activa = false;
+          tiendaV.pausada_por_vencimiento = true;
+          let prodsOcultos = 0;
+          (state.seller_products || []).forEach(p => {
+            if (p.seller_id === seller.id && p.publicado) {
+              p.publicado = false;
+              prodsOcultos++;
+            }
+          });
+          await save();
+          notifyTelegram('🚫 <b>TIENDA PAUSADA AUTOMÁTICAMENTE</b>\n\n👤 ' + (seller.nombre || seller.email) + '\nEl plan venció y la tienda fue ocultada. Productos afectados: ' + prodsOcultos).catch(()=>{});
+        }
+      }
+      // ═══════════════════════════════════════
+        
 
         // Anti-spam: log por seller y por tipo de aviso
         state.planNotifLog = state.planNotifLog || {};

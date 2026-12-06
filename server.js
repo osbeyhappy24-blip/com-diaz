@@ -2790,6 +2790,49 @@ function scheduleDaily() {
 // Endpoint público para healthcheck (UptimeRobot, Pingdom, etc.)
 // ═══ SRE endpoints ═══
 // Emergencia: reactivar TODOS los productos inactivos sin ultimaVez
+
+/* [COMDIAZ-FIX] Enriquecer producto con datos de contacto del vendedor */
+function comdiazSellerContact(p) {
+  try {
+    if (!p || typeof p !== 'object') return {};
+    var st = (typeof state !== 'undefined') ? state
+           : (typeof getState === 'function' ? getState() : null);
+    if (!st) return {};
+    var keys = ['tiendas','tiendasMap','stores','sellers','vendedores'];
+    var tiendas = null;
+    for (var i = 0; i < keys.length && !tiendas; i++) {
+      var a = st[keys[i]];
+      if (Array.isArray(a)) tiendas = a;
+      else if (a && typeof a === 'object') tiendas = Object.values(a);
+    }
+    if (!tiendas) return {};
+    var tid = p.tiendaId || p.tienda_id || p.sellerId || p.seller_id || p.tienda || p.seller;
+    if (!tid) return {};
+    var t = tiendas.find(function (x) { return x && (x.id === tid || x.slug === tid || x._id === tid || x.email === tid); });
+    if (!t) return {};
+    var wa = t.whatsapp || t.telefono || t.celular || t.numero || t.phone || t.wa || null;
+    if (wa) wa = String(wa).replace(/\D/g, '');
+    return {
+      sellerWhatsapp: wa,
+      sellerName: t.nombre || t.nombreTienda || t.titulo || t.name || t.slug || null,
+      sellerId: t.id || tid || null
+    };
+  } catch (e) { console.error('[comdiazSellerContact]', e && e.message); return {}; }
+}
+function comdiazEnrichProduct(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return p;
+  if (p.sellerWhatsapp) return p;
+  var c = comdiazSellerContact(p);
+  var out = Object.assign({}, p, c);
+  /* Fallback: si el frontend usa p.whatsapp/telefono/phone, copiarlo */
+  if (c.sellerWhatsapp) {
+    if (!out.whatsapp) out.whatsapp = c.sellerWhatsapp;
+    if (!out.telefono) out.telefono = c.sellerWhatsapp;
+    if (!out.phone)    out.phone    = c.sellerWhatsapp;
+  }
+  return out;
+}
+
 app.post('/api/sre/reactivate-all', async () => {
   let reactivados = 0;
   for (const p of (state.results || [])) {
